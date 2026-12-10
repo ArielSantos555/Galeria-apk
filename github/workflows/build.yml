@@ -1,0 +1,49 @@
+name: Gerar APK da Galeria
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'galeria-android-projeto-corrigido.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Instalar componentes Android
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extrair projeto
+        run: |
+          unzip galeria-android-projeto-corrigido.zip -d source
+
+      - name: Compilar APK
+        working-directory: source/galeria-android
+        run: gradle assembleDebug
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Galeria-APK
+          path: source/galeria-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
